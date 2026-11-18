@@ -428,6 +428,21 @@ const powerLabel = (move: Move) =>
   (VARIABLE_POWER.has(move.name) ? '\u2014' : String(move.basePower))
 
 /**
+ * Hardest first, which is the order every move search here is read in.
+ *
+ * The ten whose power is a question about the pairing have no number to
+ * sort on — a Grass Knot is worth anything from 20 to 120 depending on
+ * what is across from it — so they go with the hundreds rather than at
+ * the bottom with the status moves, which is where a bare 0 would put
+ * them.
+ */
+const SOMETHING = 100
+const powerOf = (move: Move) =>
+  (VARIABLE_POWER.has(move.name) ? SOMETHING : move.basePower)
+const byPower = (a: Move, b: Move) =>
+  powerOf(b) - powerOf(a) || a.name.localeCompare(b.name)
+
+/**
  * The turn around the two of them, above the columns.
  *
  * Everything here was left out on the grounds that a spread is chosen
@@ -926,7 +941,7 @@ export interface Gear {
  */
 function GearPicker({
   pokemon, ability: usualAbilityName, gear, onChange, assume, onAssume, base,
-  id, limits, out, onOut, face, learnset, moves, played, named, onNamed, carrying,
+  id, limits, out, onOut, face, learnset, moves, named, onNamed, carrying,
   inline, only, onMoves,
 }: {
   /*
@@ -964,7 +979,6 @@ function GearPicker({
    */
   learnset?: Record<string, unknown>
   moves?: MoveDex
-  played?: string[]
   named?: string[]
   onNamed?: (next: string[]) => void
   /** What it is currently reckoned to have, which is what the columns read. */
@@ -1215,28 +1229,31 @@ function GearPicker({
 
   /*
    * What it could be given, once somebody has said what they are looking
-   * for. Its own damaging movepool minus what it already has, popular
+   * for. Its own damaging movepool minus what it already has, hardest
    * first — and nothing at all until a letter is typed, because the list
    * above is what it is carrying and a hundred rows of what it is not
    * would bury that.
+   *
+   * Hardest and not most-played. What the format brings is the right
+   * order for a guess at what a Pokémon is carrying, and this is not
+   * that guess: somebody typing a name into this box has a move in mind
+   * and wants to know what it does, and the usage order put the popular
+   * 60 above the 120 nobody runs.
    */
   const has = new Set((carrying ?? []).map((m) => toId(m.name)))
   const addable = useMemo(() => {
     const q = find.trim().toLowerCase()
     if (!open || !onNamed || !learnset || !moves || !q) return []
-    const rank = new Map((played ?? []).map((id, i) => [id, i]))
     return Object.keys(learnset)
       .filter((id) => !has.has(id))
       .map((id) => moves[id])
       .filter((m): m is Move => Boolean(m) && canReadPower(m) && matches(m, q))
-      .sort((a, b) => (rank.get(toId(a.name)) ?? Infinity) - (rank.get(toId(b.name)) ?? Infinity)
-        || b.basePower - a.basePower
-        || a.name.localeCompare(b.name))
+      .sort(byPower)
       .slice(0, 30)
     // `has` is rebuilt every render from `carrying`, which is the dependency
     // that actually changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onNamed, learnset, moves, played, carrying, find])
+  }, [open, onNamed, learnset, moves, carrying, find])
 
   /*
    * Taking one off is not always the same act. A move named by hand is
@@ -1708,20 +1725,16 @@ const SLOTS = 4
 function searchMoves(
   learnset: Record<string, unknown> | undefined,
   moves: MoveDex | undefined,
-  played: string[] | undefined,
   have: Set<string>,
   query: string,
 ): Move[] {
   const q = query.trim().toLowerCase()
   if (!learnset || !moves || !q) return []
-  const rank = new Map((played ?? []).map((id, i) => [id, i]))
   return Object.keys(learnset)
     .filter((id) => !have.has(id))
     .map((id) => moves[id])
     .filter((m): m is Move => Boolean(m) && canReadPower(m) && matches(m, q))
-    .sort((a, b) => (rank.get(toId(a.name)) ?? Infinity) - (rank.get(toId(b.name)) ?? Infinity)
-      || b.basePower - a.basePower
-      || a.name.localeCompare(b.name))
+    .sort(byPower)
     .slice(0, 12)
 }
 
@@ -1750,21 +1763,20 @@ export interface Slot { move: Move; roll?: Exchange }
  * move is taken off.
  */
 function MoveSide({
-  slots, title, mine, learnset, moves, played, onDrop, onAdd, note,
+  slots, title, mine, learnset, moves, onDrop, onAdd, note,
 }: {
   slots: Slot[]
   title: string
   mine: boolean
   learnset?: Record<string, unknown>
   moves?: MoveDex
-  played?: string[]
   onDrop: (id: string) => void
   onAdd: (move: Move) => void
   note?: string
 }) {
   const [find, setFind] = useState('')
   const have = new Set(slots.map((s) => toId(s.move.name)))
-  const hits = searchMoves(learnset, moves, played, have, find)
+  const hits = searchMoves(learnset, moves, have, find)
   const full = slots.length >= SLOTS
   const blanks = Math.max(0, SLOTS - slots.length)
 
@@ -1999,19 +2011,15 @@ export function EvCalcBody({
    */
   const movePool = useMemo(() => {
     if (!picked || !movesOpen) return []
-    const rank = new Map(played.map((id, i) => [id, i]))
     const q = moveQuery.trim().toLowerCase()
     const has = new Set(setIds)
     return Object.keys(learnsets?.[picked.entry.id] ?? {})
       .filter((id) => !has.has(id))
       .map((id) => moves[id])
       .filter((m): m is Move => Boolean(m) && canReadPower(m) && matches(m, q))
-      .sort((a, b) => (rank.get(toId(a.name)) ?? played.length)
-        - (rank.get(toId(b.name)) ?? played.length)
-        || b.basePower - a.basePower
-        || a.name.localeCompare(b.name))
+      .sort(byPower)
       .slice(0, 60)
-  }, [picked, movesOpen, moveQuery, learnsets, moves, played, setIds])
+  }, [picked, movesOpen, moveQuery, learnsets, moves, setIds])
 
   const opponents = useMemo(
     () => (picked
@@ -2264,7 +2272,6 @@ export function EvCalcBody({
       gear={gear[picked.entry.id]} onChange={(g) => give(picked.entry.id, g)}
       learnset={learnsets?.[picked.entry.id]}
       moves={moves}
-      played={played}
       named={setIds}
       onMoves={(ids) => setMysets((prev) => ({ ...prev, [picked.entry.id]: ids }))}
       carrying={myMoves}
@@ -2518,7 +2525,6 @@ export function EvCalcBody({
       onAssume={(next) => setAssume((prev) => ({ ...prev, [m.id]: next }))}
       learnset={learnsets?.[m.id]}
       moves={moves}
-      played={played}
       named={extra[m.id]}
       onNamed={(next) => names(m.id, next)}
       carrying={opponents.find((o) => o.id === m.id)?.moves}
@@ -2707,7 +2713,6 @@ export function EvCalcBody({
       slots={mySlots}
       learnset={learnsets?.[picked.entry.id]}
       moves={moves}
-      played={played}
       onDrop={(id) => setMysets((prev) => ({
         ...prev, [picked.entry.id]: setIds.filter((x) => x !== id),
       }))}
@@ -2723,7 +2728,6 @@ export function EvCalcBody({
       slots={theirSlots}
       learnset={learnsets?.[against.id]}
       moves={moves}
-      played={played}
       onDrop={(id) => setTheirMoves(theirIds.filter((x) => x !== id))}
       onAdd={(m) => setTheirMoves([...theirIds, toId(m.name)].slice(0, SLOTS))}
     />
