@@ -553,8 +553,22 @@ function totals(games: AlignedGame[]) {
   return [...acc.values()].sort((x, y) => x.side.localeCompare(y.side) || y.kills - x.kills)
 }
 
+/**
+ * How far the week dropdown runs.
+ *
+ * The season's stated length or as far as the fixtures actually go,
+ * whichever is further, and one past that — a season that runs long is
+ * a season that runs long. The stated number is what was planned; a
+ * fixture already sitting in week 9 is what happened, and a dropdown
+ * that stops at 8 leaves nowhere to file its result.
+ */
+const lastWeek = (league: League) => Math.max(
+  league.meta.weeks ?? 9,
+  league.schedule.reduce((n, m) => Math.max(n, m.week), 0) + 1,
+)
+
 const weekOptions = (league: League) =>
-  Array.from({ length: league.meta.weeks ?? 9 }, (_, i) => i + 1)
+  Array.from({ length: lastWeek(league) }, (_, i) => i + 1)
 
 /** Defaults to the week after the last one with a result in it. */
 /**
@@ -566,14 +580,15 @@ const weekOptions = (league: League) =>
  * week 2 fixtures were still open, and the people reporting those then had
  * to notice the dropdown was wrong before they filed a result under it.
  *
- * Where every scheduled fixture is in, the next week along, capped at the
- * season's length: there is nothing open to point at, and the next week is
- * where the following result belongs.
+ * Where every scheduled fixture is in, the next week along: there is
+ * nothing open to point at, and the next week is where the following
+ * result belongs. Not held to the season's stated length — that is what
+ * was planned, and the dropdown reaches past it for the same reason.
  */
 function nextWeek(league: League) {
   const weeks = [...new Set(league.schedule.map((m) => m.week))].sort((a, b) => a - b)
   const open = weeks.find((w) => league.schedule.some((m) => m.week === w && m.scoreA === null))
   if (open !== undefined) return open
   const last = weeks.length ? weeks[weeks.length - 1] : 0
-  return Math.min(last + 1, league.meta.weeks ?? 9) || 1
+  return Math.min(last + 1, lastWeek(league)) || 1
 }
