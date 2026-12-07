@@ -1203,7 +1203,7 @@ function Standings({ league, dex }: { league: League; dex: Record<string, League
         <p className="sort-note">
           <span>
             {allTime && 'Gold → Silver → Bronze → '}
-            Match Win % → Game Win % → Games Played → Diff → Head-to-head
+            Match Wins → Match Win % → Game Win % → Games Played → Diff → Head-to-head
           </span>
         </p>
       </div>

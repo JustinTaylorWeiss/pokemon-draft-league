@@ -703,8 +703,13 @@ export function mergeDex(dex: PokemonDex, league: League | null): LeagueDex {
  * where the games were recorded.
  */
 /**
- * A season's coaches in the order its own columns put them: match win rate,
- * game wins, fewest game losses, differential, then head-to-head.
+ * A season's coaches in the order its own columns put them: match wins, match
+ * win rate, game win rate, games played, differential, then head-to-head.
+ *
+ * Wins lead rather than the rate. Mid-season people have not all played the
+ * same number of matches, and a rate puts somebody who is 2-0 above somebody
+ * who is 5-1. Counting wins asks who has actually done more; the rate then
+ * separates equal win counts, which is the same as fewer losses.
  *
  * Gold before any of it, which is a no-op inside a season — nobody has a medal
  * there — and the whole point of the all-time table, where the medals are the
@@ -745,6 +750,7 @@ export function rankByRecord(league: League): Standing[] {
       medal(b, 'gold') - medal(a, 'gold')
       || medal(b, 'silver') - medal(a, 'silver')
       || medal(b, 'bronze') - medal(a, 'bronze')
+      || b.wins - a.wins
       || rate(b.wins, b.wins + b.losses) - rate(a.wins, a.wins + a.losses)
       || gameRate(b) - gameRate(a)
       || played(b) - played(a)
