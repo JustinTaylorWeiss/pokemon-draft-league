@@ -581,25 +581,36 @@ function Stats({ league, dex }: { league: League; dex: Record<string, LeaguePoke
    * patterned forme plays as itself where the roster names the species —
    * Vivillon-Sun against a drafted Vivillon — so a miss falls back to the
    * base species. A Pokémon drafted outright always wins over either.
+   *
+   * Season 6 added a third. Mega Tatsugiri is one pick for the Mega of any of
+   * its three colours, and so is Tatsugiri, and the two can be on different
+   * teams. A Mega that nobody drafted by that name therefore looks for a
+   * drafted Mega of its species before it looks for the species — otherwise
+   * a Droopy Mega goes to whoever holds the plain Tatsugiri.
    */
   const owners = useMemo(() => {
     const by = new Map<string, Owner>()
     const inferred = new Map<string, Owner>()
+    const megas = new Map<string, Owner>()
     for (const player of league.players) {
       const who: Owner = { team: player.team ?? null, captain: player.name }
       for (const pick of league.rosters[player.id] ?? []) {
         by.set(pick.pokemon, who)
-        const base = dex[pick.pokemon] && isMega(dex[pick.pokemon])
-          ? megaBaseId(dex[pick.pokemon])
-          : null
+        const mon = dex[pick.pokemon]
+        if (!mon || !isMega(mon)) continue
+        const base = megaBaseId(mon)
         if (base) inferred.set(base, who)
+        if (mon.baseSpecies) megas.set(toId(mon.baseSpecies), who)
       }
     }
     const of = (id: string): Owner | undefined => {
       const direct = by.get(id) ?? inferred.get(id)
       if (direct) return direct
       const base = dex[id]?.baseSpecies
-      return base ? by.get(toId(base)) ?? inferred.get(toId(base)) : undefined
+      if (!base) return undefined
+      const species = toId(base)
+      return (isMega(dex[id]) ? megas.get(species) : undefined)
+        ?? by.get(species) ?? inferred.get(species)
     }
     return of
   }, [league.players, league.rosters, dex])

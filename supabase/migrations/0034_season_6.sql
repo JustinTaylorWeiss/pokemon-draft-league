@@ -20,9 +20,10 @@ insert into seasons (id, label, position, edited_by)
 values ('mega-md', 'Season 6', 0, 'migration')
 on conflict (id) do nothing;
 
--- Not started, and it should stay that way until the league has priced what
--- M-D added: the seeding script gives those a provisional price, and a draft
--- that opened before then would be drafting from a guess.
+-- Not started, and it should stay that way until the league has settled what
+-- M-D added costs: the seeding script puts the league's first list on, which
+-- it sent as "for now", and a draft that opened before the review would be
+-- drafting from a draft.
 insert into draft_state (season_id, status, current_round, current_pick, edited_by)
 values ('mega-md', 'not_started', null, null, 'migration')
 on conflict (season_id) do nothing;

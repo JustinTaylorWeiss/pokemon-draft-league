@@ -19,17 +19,16 @@
  * before the change against after it, which is where the ids come from.
  *
  * Every one of those was banned or missing on Season 5's board, because the
- * league's point list is the pool and it was written for M-C. So each needs a
- * price, and THE PRICES HERE ARE A FIRST PASS, NOT A RULING. What a Pokémon is
- * worth is the league's call. Each arrival is given the median of the eleven
- * Season 5 prices nearest it in base stat total — Megas against Megas, the rest
- * against the rest — which is the league's own scale applied by the one number
- * available for a Pokémon it has never priced. It says nothing about what a
- * thing does in doubles: it puts Tatsugiri at 1 and Regigigas at 15. Every such
- * row says "Provisional" in its note, which the board shows, and the league's
- * next point list replaces all of it:
+ * league's point list is the pool and it was written for M-C. THE PRICES ARE
+ * THE LEAGUE'S, from the list it sent on 2026-12-27 — `NEW_PRICES` for what
+ * arrived, `ADJUSTED` for what it moved — and "for now": the league expects to
+ * revise them once people have read them. Each adjustment names the price it
+ * moves from, and a board that disagrees stops the run rather than being
+ * overwritten: the list was written against Season 5's board, and if the two
+ * have drifted apart somebody has to say which is right.
  *
- *   node scripts/import-points.mjs <reg_md_points.csv> --season mega-md
+ * The same list folds every forme of a Pokémon that only differs in colour or
+ * size into one pick — see `ONE_PICK`.
  *
  * Writes only into the new season. Nothing here touches Season 5, and nothing
  * here touches the spreadsheet.
@@ -64,21 +63,17 @@ const NEW_POKEMON = [
 ]
 
 /**
- * Tatsugiri is one of the 24 and three rows.
- *
- * Curly, Droopy and Stretchy are the same Pokémon in three colours — same
- * stats, same abilities, same moves — but Showdown files them apart, and a
- * replay names whichever one was brought. So all three go on at one price, the
- * way the league's list put every size of Gourgeist on at one. Whether three
- * coaches should each be able to hold one is the league's to say.
+ * Tatsugiri is one of the 24 and three ids: Curly, Droopy and Stretchy are the
+ * same Pokémon in three colours — same stats, same abilities, same moves — but
+ * Showdown files them apart, and a replay names whichever one was brought.
  */
 const NEW_FORMES = ['tatsugiridroopy', 'tatsugiristretchy']
 
 /**
- * The four Megas, which are six rows for the same reason: there is no
+ * The four Megas, which are six ids for the same reason: there is no
  * `tatsugirimega`, only the Mega of each colour. Latias, Latios and Heatran
  * have been on the board since Season 5 opened — it carries every Mega Showdown
- * has — and banned on it, because Champions had not released them.
+ * had — and banned on it, because Champions had not released them.
  */
 const NEW_MEGAS = [
   'latiasmega', 'latiosmega', 'heatranmega',
@@ -86,15 +81,111 @@ const NEW_MEGAS = [
 ]
 
 /**
- * Priced as something the league has already priced, where there is such a
- * thing. Battle Bond Greninja has Greninja's stats and Greninja's moves and
- * differs by its ability alone, so the league's own figure for Greninja is a
- * better guess at it than a median of strangers.
+ * What the league put on each arrival: 23 Pokémon and four Megas.
+ *
+ * The 24th Pokémon is Battle Bond Greninja, which the list does not price
+ * apart — it raises Greninja instead, "got battle bond" — so it is under
+ * `ADJUSTED` and `ONE_PICK` rather than here. "Tatsugiri" is the plain one,
+ * which is Curly, and "Mega Tatsugiri" is the Mega of that.
  */
-const PRICED_AS = { greninjabond: 'greninja' }
+const NEW_PRICES = {
+  tatsugiri: 16,
+  dondozo: 14,
+  tatsugiricurlymega: 17,
+  flamigo: 10,
+  grafaiai: 9,
+  regidrago: 17,
+  regieleki: 17,
+  virizion: 8,
+  terrakion: 14,
+  cobalion: 11,
+  cryogonal: 5,
+  regigigas: 7,
+  heatranmega: 19,
+  heatran: 18,
+  porygonz: 12,
+  latiosmega: 18,
+  latios: 16,
+  latiasmega: 18,
+  latias: 16,
+  registeel: 10,
+  regice: 7,
+  regirock: 8,
+  kecleon: 4,
+  seviper: 2,
+  zangoose: 13,
+  flygon: 7,
+  grumpig: 4,
+}
 
-/** How many of the nearest prices the median is taken over. */
-const NEIGHBOURS = 11
+/**
+ * What the league moved, as [from, to]. "Indeedee-M" is plain Indeedee, who is
+ * the male. Squawkabilly was "2/3": Green and Blue at 3, Yellow and White at 2,
+ * and the row that stays is Green.
+ */
+const ADJUSTED = {
+  greninja: [7, 9],
+  salamencemega: [21, 18],
+  kangaskhanmega: [18, 17],
+  glimmoramega: [16, 15],
+  lopunnymega: [16, 15],
+  dragapult: [15, 16],
+  scizormega: [15, 13],
+  annihilape: [14, 15],
+  indeedee: [12, 13],
+  floetteeternal: [11, 12],
+  scizor: [11, 10],
+  sableye: [11, 12],
+  manectricmega: [10, 9],
+  gliscor: [3, 5],
+  malamar: [3, 4],
+  ariados: [2, 4],
+  squawkabilly: [3, 7],
+}
+
+/**
+ * One pick, several formes.
+ *
+ * "Squawkabilly and Gourgeists are condensed into 1 mon (otherwise we would
+ * have 6 tatsugiri's available)". Season 5 put every colour and every size on
+ * the board as a row of its own, and four coaches each held a Squawkabilly.
+ * From here the plain forme is the pick and stands for all of them, and the
+ * others are on the board as `Banned` with a note saying whose they are —
+ * banned from being drafted apart, not from being played.
+ *
+ * Nothing else needs telling. The site already credits a forme it finds in a
+ * replay to whoever drafted the species (`owners` in `LeagueView.tsx`), which
+ * is how a Vivillon-Sun has always found its coach, and a Mega already claims
+ * the forme it comes from.
+ *
+ * Battle Bond Greninja is here on the strength of the same message: the league
+ * priced it by raising Greninja, so Greninja is the pick.
+ */
+const ONE_PICK = {
+  squawkabilly: {
+    formes: ['squawkabillyblue', 'squawkabillyyellow', 'squawkabillywhite'],
+    note: 'One pick: bring any of the four colours.',
+  },
+  gourgeist: {
+    formes: ['gourgeistsmall', 'gourgeistlarge', 'gourgeistsuper'],
+    note: 'One pick: bring any of the four sizes.',
+  },
+  tatsugiri: {
+    formes: ['tatsugiridroopy', 'tatsugiristretchy'],
+    note: 'Added for this regulation. One pick: bring any of the three colours.',
+  },
+  tatsugiricurlymega: {
+    formes: ['tatsugiridroopymega', 'tatsugiristretchymega'],
+    note: 'Added for this regulation. One pick: the Mega of any of the three colours.',
+  },
+  greninja: {
+    formes: ['greninjabond'],
+    note: 'Battle Bond Greninja, added for this regulation, comes with this pick.',
+  },
+}
+
+/** What the board says beside something this regulation brought. */
+const ADDED = 'Added for this regulation.'
 
 /** The same bands `import-points.mjs` uses for a row arriving without a tier. */
 const tierFor = (points) =>
@@ -102,6 +193,9 @@ const tierFor = (points) =>
 
 /** By segment of the forme, never by prefix or by name — see `build-data.mjs`. */
 const isMega = (entry) => /(^|-)(Mega|Primal)(-|$)/.test(entry?.forme ?? '')
+
+/** "Mega Tatsugiri" for `tatsugiricurlymega`, the way the league writes one. */
+const megaName = (id) => (isMega(dex[id]) ? `Mega ${dex[id].baseSpecies}` : dex[id].name)
 
 const headers = {
   apikey: KEY,
@@ -224,53 +318,74 @@ const rows = new Map(board.map((b) => [b.pokemon_id, {
 
 const priced = board.filter((b) => b.points != null && b.tier !== 'Banned')
 
-/** The middle of the nearest prices, among rows of the same kind. */
-function byNeighbours(id) {
-  const mon = dex[id]
-  const mega = isMega(mon)
-  const nearest = priced
-    .filter((b) => isMega(dex[b.pokemon_id]) === mega)
-    .map((b) => ({ gap: Math.abs((b.bst ?? 0) - mon.bst), points: b.points, name: b.name }))
-    .sort((a, b) => a.gap - b.gap || a.name.localeCompare(b.name))
-    .slice(0, NEIGHBOURS)
-  if (nearest.length < NEIGHBOURS) throw new Error(`Too few priced rows to place ${mon.name}.`)
-  const sorted = nearest.map((n) => n.points).sort((a, b) => a - b)
-  return sorted[(NEIGHBOURS - 1) / 2]
+const row = (id, was, fields) => ({
+  season_id: SEASON,
+  pokemon_id: id,
+  name: was?.name ?? dex[id].name,
+  drafted_by: null,
+  base_stats: was?.base_stats ?? dex[id].baseStats,
+  bst: was?.bst ?? dex[id].bst,
+  ...fields,
+})
+
+// The league's list has to account for everything M-D brought, and for nothing
+// that is not a Pokémon. A name it missed would otherwise sit banned without
+// anybody having decided that.
+const folded = new Map(
+  Object.entries(ONE_PICK).flatMap(([pick, { formes }]) => formes.map((f) => [f, pick])),
+)
+const named = [...Object.keys(NEW_PRICES), ...Object.keys(ADJUSTED), ...Object.keys(ONE_PICK), ...folded.keys()]
+const strangers = named.filter((id) => !dex[id])
+if (strangers.length) throw new Error(`Not in the dex: ${strangers.join(', ')}.`)
+const unpriced = arrivals.filter((id) => !(id in NEW_PRICES) && !folded.has(id))
+if (unpriced.length) throw new Error(`New in M-D and not on the league's list: ${unpriced.join(', ')}.`)
+const notNew = Object.keys(NEW_PRICES).filter((id) => !arrivals.includes(id))
+if (notNew.length) throw new Error(`Priced as new, and not new in M-D: ${notNew.join(', ')}.`)
+
+const report = { added: [], moved: [], folded: [] }
+
+// What arrived, at the league's price. A stale note goes with the ban it
+// explained: three of these Megas carried "Provisional: one tier above…" from
+// before Season 5 had a point list at all.
+for (const [id, points] of Object.entries(NEW_PRICES)) {
+  const was = rows.get(id)
+  if (was && was.tier !== 'Banned') {
+    throw new Error(`${was.name} is listed as new and Season 5 already has it at ${was.points}. Nothing written.`)
+  }
+  rows.set(id, row(id, was, { tier: tierFor(points), points, note: ADDED }))
+  report.added.push({ name: was?.name ?? dex[id].name, points })
 }
 
-const report = []
-const leftAlone = []
-
-for (const id of arrivals) {
-  const mon = dex[id]
+// What moved. The tier is left where it was, as `import-points.mjs` leaves it:
+// on a points season only `Banned` means anything.
+const drifted = []
+for (const [id, [from, to]] of Object.entries(ADJUSTED)) {
   const was = rows.get(id)
-
-  // The league has already said what this costs. Not expected — every arrival
-  // was banned or absent when this was written — but a price it set is a
-  // ruling, and a guess does not go over the top of one.
-  if (was && was.tier !== 'Banned' && was.points != null) {
-    leftAlone.push(`${was.name} (${was.points})`)
+  if (!was || was.tier === 'Banned' || was.points !== from) {
+    drifted.push(`${dex[id].name}: the list says ${from}, Season 5 says ${was?.tier === 'Banned' ? 'Banned' : was?.points ?? 'nothing'}`)
     continue
   }
+  rows.set(id, { ...was, points: to })
+  report.moved.push({ name: was.name, from, to })
+}
+if (drifted.length) {
+  throw new Error(`The league's adjustments do not start from Season 5's prices. Nothing written.\n  ${drifted.join('\n  ')}`)
+}
 
-  const like = PRICED_AS[id] && rows.get(PRICED_AS[id])
-  const points = like?.points ?? byNeighbours(id)
-  const how = like?.points != null
-    ? `priced as ${like.name}`
-    : `the median of the ${NEIGHBOURS} Season 5 prices nearest its ${mon.bst} BST`
-
-  rows.set(id, {
-    season_id: SEASON,
-    pokemon_id: id,
-    name: was?.name ?? mon.name,
-    tier: tierFor(points),
-    points,
-    note: `Provisional: new in Reg M-D, ${how}.`,
-    drafted_by: null,
-    base_stats: was?.base_stats ?? mon.baseStats,
-    bst: was?.bst ?? mon.bst,
-  })
-  report.push({ name: was?.name ?? mon.name, points, was: was ? 'banned' : 'not on the board' })
+// One pick for several formes: the pick says so, and the rest stand behind it.
+for (const [pick, { formes, note }] of Object.entries(ONE_PICK)) {
+  const kept = rows.get(pick)
+  if (!kept || kept.tier === 'Banned') throw new Error(`${dex[pick].name} stands for its formes and is not draftable.`)
+  rows.set(pick, { ...kept, note })
+  for (const id of formes) {
+    const was = rows.get(id)
+    rows.set(id, row(id, was, {
+      tier: 'Banned',
+      points: null,
+      note: `Not a pick of its own: drafted as ${megaName(pick)}.`,
+    }))
+    report.folded.push({ name: was?.name ?? dex[id].name, into: megaName(pick), was: was && was.tier !== 'Banned' ? was.points : null })
+  }
 }
 
 const out = [...rows.values()]
@@ -335,12 +450,17 @@ const draftable = out.filter((r) => r.tier !== 'Banned')
 console.log(`\nboard: ${out.length} rows — ${draftable.length} draftable, ${out.length - draftable.length} banned`)
 console.log(`       (Season 5: ${board.length} rows, ${priced.length} draftable)`)
 
-console.log(`\nNew in M-D, provisionally priced (${report.length}):`)
-for (const r of [...report].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))) {
-  console.log(`  ${String(r.points).padStart(2)}  ${r.name.padEnd(24)} was ${r.was}`)
+console.log(`\nNew in M-D, at the league's price (${report.added.length}):`)
+for (const r of [...report.added].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))) {
+  console.log(`  ${String(r.points).padStart(2)}  ${r.name}`)
 }
-if (leftAlone.length) {
-  console.log(`\nAlready priced by the league, left at that: ${leftAlone.join(', ')}`)
+
+console.log(`\nMoved by the league (${report.moved.length}):`)
+for (const r of report.moved) console.log(`  ${String(r.from).padStart(2)} -> ${String(r.to).padStart(2)}  ${r.name}`)
+
+console.log(`\nNo longer a pick of its own (${report.folded.length}):`)
+for (const r of report.folded) {
+  console.log(`  ${r.name.padEnd(24)} drafted as ${r.into}${r.was != null ? ` (was ${r.was})` : ''}`)
 }
 
 console.log(`\nrules: ${RULES.length} sections, ${RULES.reduce((n, r) => n + r.items.length, 0)} rules`)

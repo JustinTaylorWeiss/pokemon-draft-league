@@ -112,6 +112,13 @@ export const RULES = [
         text: 'A Pokémon can be on one team only. Once it is drafted it is off the list until '
           + 'it is released.',
       },
+      {
+        label: 'Colours and sizes',
+        text: 'Squawkabilly, Gourgeist and Tatsugiri are each one pick, whichever colour or size '
+          + 'you bring to a game, and Mega Tatsugiri is one pick for the Mega of any of the three. '
+          + 'Drafting Greninja covers Battle Bond Greninja too. Their other formes read Banned on '
+          + 'the Draft List only because they cannot be drafted apart.',
+      },
     ],
   },
   {
