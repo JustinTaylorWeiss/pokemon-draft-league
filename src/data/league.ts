@@ -369,8 +369,8 @@ export interface Season {
 }
 
 /**
- * The seasons the site offers, current first — and the first is the one it
- * opens on.
+ * The seasons the site offers, newest first. Which one it opens on is
+ * `OPENS_ON`, below.
  *
  * The Test Season is no longer among them. It was Season 4 imported into the
  * database to build the database-backed half of the site against real data, and
@@ -382,8 +382,13 @@ export interface Season {
  * 2,925 rows across eleven tables in August, which is why it now has no delete
  * policy and why `supabase/README.md` says there must never be a
  * `delete_season`. Putting it back is this line again.
+ *
+ * Season 6 is Regulation M-D: migration 0034 makes the row and
+ * `scripts/seed-season-6.mjs` fills in its board. It is listed before either
+ * has to have run, and reads as an empty league until they have.
  */
 export const SEASONS: Season[] = [
+  { id: 'mega-md', label: 'Season 6', source: 'database' },
   { id: 'mega-mc', label: 'Season 5', source: 'database' },
   { id: 'season-4', label: 'Season 4', source: 'sheet', file: 'league.json' },
   { id: 'season-3', label: 'Season 3', source: 'sheet', file: 'season-3.json' },
@@ -397,6 +402,21 @@ const shortLabel = (s: Season) => s.label.replace(/^Season (\d+)$/, 'S$1')
 
 const SEASON_KEY = 'league:season'
 
+/**
+ * The season a first visit lands on, which is not always the newest.
+ *
+ * Season 6 exists so that people can be added to it, and until they have been
+ * it is a board and nothing else: no coaches, no draft, no matches. Season 5 is
+ * where the league still is — its last match was unplayed when this was
+ * written — so that is what somebody arriving with no saved choice is shown.
+ * The picker still lists Season 6 first, and anyone who picks it stays on it.
+ *
+ * Point this at `mega-md` when Season 6 is the one people come for.
+ */
+const OPENS_ON = 'mega-mc'
+
+const firstSeason = () => SEASONS.find((s) => s.id === OPENS_ON) ?? SEASONS[0]
+
 function storedSeason(): Season {
   try {
     const id = localStorage.getItem(SEASON_KEY)
@@ -406,9 +426,9 @@ function storedSeason(): Season {
     // the Test Season has one of these. Cleared rather than left to sit there
     // naming something the picker cannot show.
     if (id) localStorage.removeItem(SEASON_KEY)
-    return SEASONS[0]
+    return firstSeason()
   } catch {
-    return SEASONS[0]
+    return firstSeason()
   }
 }
 
@@ -478,10 +498,11 @@ async function loadShipped(from: Season): Promise<League> {
  * Every other season, added together.
  *
  * Read the same way each of them is read on its own — the archives from their
- * files, Season 5 from the database — rather than generated into a file of its
- * own, so a match reported this afternoon is in the all-time table this
- * afternoon. Four of the five are static files the browser has usually cached
- * already, and the fifth is the round trip any season costs.
+ * files, Seasons 5 and 6 from the database — rather than generated into a file
+ * of its own, so a match reported this afternoon is in the all-time table this
+ * afternoon. Four are static files the browser has usually cached already, and
+ * the other two are the round trip any season costs. A season nobody has joined
+ * adds nothing: no standings rows, no matches.
  */
 async function loadAllTime(): Promise<League> {
   const { combineSeasons } = await import('./allTime')
